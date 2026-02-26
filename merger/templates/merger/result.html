@@ -1,0 +1,303 @@
+{% extends 'merger/base.html' %}
+
+{% block title %}Results — ExcelMesh{% endblock %}
+
+{% block extra_styles %}
+<style>
+  .result-hero {
+    text-align: center;
+    padding: 2.5rem 0 2rem;
+  }
+
+  .success-badge {
+    width: 72px;
+    height: 72px;
+    background: linear-gradient(135deg, #1a7a4a, #2ecc71);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    margin: 0 auto 1.5rem;
+    box-shadow: 0 8px 24px rgba(26,122,74,0.25);
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.5); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .result-hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.2rem;
+    letter-spacing: -1.5px;
+    margin-bottom: 0.5rem;
+  }
+
+  .result-hero p {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    margin: 2rem 0;
+  }
+
+  @media (max-width: 640px) {
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+
+  .stat-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .stat-card:nth-child(2) { animation-delay: 0.1s; }
+  .stat-card:nth-child(3) { animation-delay: 0.2s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-card.highlight {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+
+  .stat-card.highlight .stat-value { color: white; }
+  .stat-card.highlight .stat-label { color: rgba(255,255,255,0.5); }
+
+  .stat-value.blue { color: var(--accent); }
+  .stat-value.green { color: var(--success); }
+
+  /* DETAILS */
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cream);
+    font-size: 14px;
+  }
+
+  .detail-row:last-child { border-bottom: none; }
+
+  .detail-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .detail-val {
+    font-weight: 600;
+    max-width: 60%;
+    text-align: right;
+    word-break: break-all;
+  }
+
+  /* PROGRESS BAR */
+  .overlap-bar {
+    margin: 1.5rem 0 0.5rem;
+    height: 8px;
+    background: var(--cream);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .overlap-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #6c8fff);
+    border-radius: 100px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .overlap-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  /* ACTIONS */
+  .actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+
+  .btn-download {
+    background: var(--success);
+    color: white;
+    padding: 14px 32px;
+    font-size: 16px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(26,122,74,0.25);
+  }
+
+  .btn-download:hover {
+    background: #155e3a;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(26,122,74,0.3);
+  }
+
+  .zero-state {
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .zero-icon {
+    font-size: 48px;
+    margin-bottom: 1rem;
+  }
+
+  .zero-state h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.4rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .zero-state p {
+    color: var(--muted);
+    font-size: 14px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if session.common_rows > 0 %}
+<div class="result-hero">
+  <div class="success-badge">✓</div>
+  <h1>Common records found!</h1>
+  <p>Intersection complete — download your result below.</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-value blue">{{ session.total_rows_file1 }}</div>
+    <div class="stat-label">Rows in File A</div>
+  </div>
+  <div class="stat-card highlight">
+    <div class="stat-value">{{ session.common_rows }}</div>
+    <div class="stat-label">Common Records</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value blue">{{ session.total_rows_file2 }}</div>
+    <div class="stat-label">Rows in File B</div>
+  </div>
+</div>
+
+<div class="card" style="animation-delay: 0.2s;">
+  <div style="font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 1rem;">📁 Merge Details</div>
+
+  <div class="detail-row">
+    <span class="detail-key">File A</span>
+    <span class="detail-val">{{ session.file1_name }}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-key">File B</span>
+    <span class="detail-val">{{ session.file2_name }}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-key">Matched on column</span>
+    <span class="detail-val" style="color: var(--accent);">{{ session.column_used }}</span>
+  </div>
+  <div class="detail-row">
+    <span class="detail-key">Processed on</span>
+    <span class="detail-val">{{ session.created_at|date:"F j, Y — H:i" }}</span>
+  </div>
+
+  <div style="margin-top: 1.5rem;">
+    <div class="overlap-label">
+      <span>Overlap rate</span>
+      <span id="overlapPct">…</span>
+    </div>
+    <div class="overlap-bar">
+      <div class="overlap-fill" id="overlapFill" style="width: 0%"></div>
+    </div>
+  </div>
+</div>
+
+<div class="actions">
+  <a href="{% url 'download' session.pk %}" class="btn btn-download">
+    ⬇ Download Common Records (.xlsx)
+  </a>
+  <a href="{% url 'index' %}" class="btn btn-outline">
+    ← New Merge
+  </a>
+</div>
+
+{% else %}
+<div class="card" style="margin-top: 2rem;">
+  <div class="zero-state">
+    <div class="zero-icon">🔍</div>
+    <h2>No common records found</h2>
+    <p>The two files have no matching rows on column <strong>"{{ session.column_used }}"</strong>.<br>Try a different column or check your data.</p>
+
+    <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+      <div class="card" style="flex: 1; min-width: 180px; max-width: 220px; background: var(--cream);">
+        <div style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 4px;">FILE A ROWS</div>
+        <div style="font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--accent);">{{ session.total_rows_file1 }}</div>
+      </div>
+      <div class="card" style="flex: 1; min-width: 180px; max-width: 220px; background: var(--cream);">
+        <div style="font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 4px;">FILE B ROWS</div>
+        <div style="font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--accent);">{{ session.total_rows_file2 }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="actions">
+  <a href="{% url 'index' %}" class="btn btn-primary">← Try Again</a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  {% if session.common_rows > 0 %}
+  const maxRows = Math.max({{ session.total_rows_file1 }}, {{ session.total_rows_file2 }});
+  const pct = maxRows > 0 ? ({{ session.common_rows }} / maxRows * 100).toFixed(1) : 0;
+
+  setTimeout(() => {
+    document.getElementById('overlapFill').style.width = pct + '%';
+    document.getElementById('overlapPct').textContent = pct + '%';
+  }, 300);
+  {% endif %}
+</script>
+{% endblock %}
